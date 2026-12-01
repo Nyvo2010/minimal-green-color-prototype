@@ -50,6 +50,14 @@ body {
   font-variation-settings: "opsz" 96;
 }
 
+/* ---------- Logo ---------- */
+
+.logo > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 /* ---------- Grainy gradients ---------- */
 
 .grad {
