@@ -350,6 +350,10 @@ body {
    notes sit away from the top and bottom edges so a short strip never shears
    them into a dull band. */
 :root[data-version="v4"] {
+  /* Greens are v3's, unchanged */
+  --color-forest: #2d6b44;
+  --color-moss: #80b579;
+
   --grad-base: #2d6b44;
   --grad-blobs:
     /* ===== SPLASHES: drawn on top, so the accents actually read — and kept to
