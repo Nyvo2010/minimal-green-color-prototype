@@ -345,6 +345,92 @@ body {
       rgba(18,18,19,0.45) 0%,
       transparent 58%);
 }
+/* v4 Gradient Blobs — same v3 colours, one opaque mesh built for boxes:
+   cards and cover strips. There is no faded or full-bleed variant. The warm
+   notes sit away from the top and bottom edges so a short strip never shears
+   them into a dull band. */
+:root[data-version="v4"] {
+  --grad-base: #2d6b44;
+  --grad-blobs:
+    /* ===== SPLASHES: drawn on top, so the accents actually read — and kept to
+       the right, where no text lands. They warm the green; they never become a
+       second brand colour. ===== */
+    radial-gradient(ellipse 26% 42% at 93% 46%,
+      #f5b3be 0%,
+      #f5b3be 18%,
+      transparent 72%),
+    radial-gradient(ellipse 26% 28% at 86% 100%,
+      #f7b380 0%,
+      #f7b380 16%,
+      transparent 70%),
+
+    /* ===== GROUND GUARD: the left column stays deep forest, so paper text on
+       it always clears contrast ===== */
+    radial-gradient(ellipse 58% 150% at 2% 42%,
+      #2d6b44 0%,
+      #2d6b44 45%,
+      transparent 80%),
+
+    /* ===== ACCENT GREEN: centre ===== */
+    radial-gradient(ellipse 32% 58% at 64% 56%,
+      #9dc672 0%,
+      #9dc672 30%,
+      transparent 66%),
+
+    /* ===== MAIN GREEN: Moss — one sweep, one mass ===== */
+    linear-gradient(112deg,
+      transparent 18%,
+      #80b579 40%,
+      #80b579 64%,
+      transparent 84%),
+    radial-gradient(ellipse 44% 80% at 28% 26%,
+      #80b579 0%,
+      #80b579 38%,
+      transparent 70%),
+
+    /* ===== BASE: Forest — a single ground, no transparency wash ===== */
+    radial-gradient(ellipse 68% 130% at 10% 15%,
+      #2d6b44 0%,
+      #2d6b44 32%,
+      transparent 74%),
+    radial-gradient(ellipse 58% 120% at 92% 88%,
+      #2d6b44 0%,
+      #2d6b44 26%,
+      transparent 70%);
+}
+
+/* Browser surfaces, painted from the palette. The parts we did not draw still
+   belong to the design: selection, caret, focus ring, scrollbar, numerals. */
+:root[data-version="v4"] {
+  font-variant-numeric: tabular-nums;
+  scrollbar-color: color-mix(in srgb, var(--color-ink) 22%, transparent) transparent;
+}
+
+:root[data-version="v4"] ::selection {
+  background: #80b579;
+  color: #121213;
+}
+
+:root[data-version="v4"] input,
+:root[data-version="v4"] textarea {
+  caret-color: var(--color-forest);
+}
+
+:root[data-version="v4"] a:focus-visible,
+:root[data-version="v4"] button:focus-visible {
+  outline: 2px solid var(--color-forest);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-version="v4"] *,
+  :root[data-version="v4"] *::before,
+  :root[data-version="v4"] *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
 .soft-shadow {
   box-shadow: 0 30px 60px -20px rgba(18, 18, 19, 0.4), 0 8px 20px -8px rgba(18, 18, 19, 0.15);
 }
