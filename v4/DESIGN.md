@@ -3,6 +3,12 @@
 Colour and type are v3's, unchanged. What changes is how the product surfaces are drawn: a
 Notion-like, paper-first interface where the gradient is an object on the page, never the page.
 
+The gradient is specified in full in [`GRADIENT.md`](./GRADIENT.md). This file carries the same
+rules, in context, so the whole system can be read in one place.
+
+Source of truth for anything built: `src/index.css` (`.grad`, `:root[data-version="v4"]`) and
+`src/AppScreens.tsx`.
+
 ---
 
 ## Colour
@@ -103,6 +109,140 @@ radial-gradient(ellipse 58% 120% at 92% 88%, #2D6B44 26%, transparent 70%)
 Grain sits on top at `0.35` (`overlay`, two `feTurbulence` tiles at 260px and 520px). Mesh layers
 are inset `-15%`, `blur(2px) contrast(1.2)`.
 
+### The technique
+
+The mesh is one relative box with two pseudo-elements, so the markup is a single `<div>`:
+
+| Part | Element | What it does |
+|---|---|---|
+| Canvas | `.grad` | Base fill `#2D6B44`, `overflow: hidden`, `isolation: isolate` |
+| Mesh | `.grad::before` | The eight layers of `--grad-blobs`, `inset: -15%`, `blur(2px) contrast(1.2)` |
+| Grain | `.grad::after` | Two noise tiles, `overlay` at `0.35`, covers the box edge to edge |
+| Content | a `relative z-10` wrapper | Sits above both layers |
+
+```css
+.grad {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--grad-base); /* #2d6b44 */
+}
+
+.grad::before {
+  content: "";
+  position: absolute;
+  inset: -15%;
+  z-index: 0;
+  background: var(--grad-blobs);
+  filter: blur(2px) contrast(1.2);
+}
+
+.grad::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: var(--grain, 0.35);
+  mix-blend-mode: overlay;
+  background-image: /* two feTurbulence data URIs — see GRADIENT.md §5 */;
+}
+```
+
+`inset: -15%` makes the mesh 130% of the box and hangs it off every edge, so a shape reads as
+running past the box instead of fitting inside it. `overflow: hidden` crops the bleed at the
+radius. `isolation: isolate` keeps the grain's blend mode inside the box.
+
+### Colours — locked
+
+Five colours, all fully opaque. No `rgba()`, no alpha hex, no `opacity` on the mesh.
+
+| Role | Hex | Where |
+|---|---|---|
+| Forest | `#2D6B44` | base fill, ground guard, two ground radials |
+| Moss | `#80B579` | the diagonal sweep and the upper-left mass |
+| Accent green | `#9DC672` | one centre mass |
+| Accent pink | `#F5B3BE` | one splash on the right |
+| Accent orange | `#F7B380` | one splash bottom-right |
+
+Pink and orange never leave the right-hand third. Forest stays the ground. There are no ink
+anchors — the corners are forest, not near-black, which is what v2 and v3 did.
+
+### Proportions — locked
+
+A radial is `ellipse <rx> <ry> at <x> <y>, <colour> 0%, <colour> <hold>%, transparent <fade>%`.
+The percentages are of the box, so one arrangement holds on a 550px card and a 240px strip.
+
+| Family | Hold → fade |
+|---|---|
+| Ground radials | solid `26–32%` → `70–74%` |
+| Splashes (pink, orange) | solid `16–18%` → `70–72%` |
+| Accent green | solid `30%` → `66%` |
+| Moss sweep (`linear`) | `18%` → `64%` → `84%` |
+
+- Always `ellipse`, never a circle — boxes are wide, circles look like stickers.
+- Always a hold: the colour sits solid before it fades. `colour 0%, transparent 70%` is a soft
+  wash, not this mesh.
+- Always fades to `transparent`, never to another colour, so layers mix rather than tile.
+
+### Layering — locked
+
+`background-image` paints the first layer on top, so the stack is written top-to-bottom in
+paint order:
+
+| # | Layer | Why it is there |
+|---|---|---|
+| 1 | Pink splash | On top so it survives the greens |
+| 2 | Orange splash | On top so it survives the greens |
+| 3 | Ground guard | Pulls the left column back to forest, for legible paper text |
+| 4 | Accent green | The one bright mass in the middle |
+| 5 | Moss sweep | A band across the green, not a horizon |
+| 6 | Moss mass | Movement in the upper left, over the ground |
+| 7 | Forest ground | Upper-left base |
+| 8 | Forest ground | Lower-right base, so that corner is never empty |
+
+### Grain — locked
+
+Two `feTurbulence` tiles are stacked, which is what stops the noise reading as one repeating
+pattern:
+
+| | Tile A | Tile B |
+|---|---|---|
+| Tile size | `260px` | `520px` |
+| `baseFrequency` | `0.9` | `0.35` |
+| `numOctaves` | `4` | `3` |
+| `seed` | `3` | `9` |
+| `stitchTiles` | `stitch` | `stitch` |
+| Saturation | `0` (monochrome) | `0` |
+| Transfer | `slope 2.6, intercept -0.8` | `slope 2, intercept -0.5` |
+
+- **Fine + coarse.** A is tight speck, B is a broad mottled cloud. One without the other looks
+  digital or dirty.
+- **Monochrome.** Grain is luminance only; coloured noise tints the greens.
+- **`overlay` at `0.35`.** Overlay keeps the hue while lifting and dropping luminance. Lower and
+  it disappears on a card; higher and the greens go chalky.
+- **Whole box, above the mesh, below the text.** Not masked, not feathered, not varied per
+  surface.
+
+### Blend — locked
+
+Blend mode lives on the grain only. The mesh uses normal blending; its colour mixing comes from
+transparency fades, not `mix-blend-mode`. Do not add blend modes to the mesh layer.
+
+### Rearranging the shapes
+
+The only thing you may change. Rules for a new arrangement:
+
+1. Keep the eight layers, in order, with their colours and hold/fade stops.
+2. Move `at x y` and the ellipse radii only.
+3. Splashes stay at `x ≥ 80%`, near the bottom for orange, mid-height for pink, with enough
+   vertical radius that a short strip does not crop them into a flat band.
+4. The moss sweep stays roughly `100–120deg`.
+5. The ground guard keeps `at 2% 42%`, a wide horizontal radius and a vertical radius over
+   `100%`.
+6. Accent green is one mass, centre-to-right, never overlapping a splash.
+7. Leave at least one forest-dominant region on the left for text.
+
 ### Rules
 
 1. **A strip or a card.** On the exam page it is a strip flush to the top edge, full width and
@@ -169,19 +309,23 @@ transitions into an instant state change rather than removing feedback.
 
 ## Tokens
 
+Values as they exist today in `src/index.css`. Where the CSS and an earlier draft of this file
+disagree, the CSS is right.
+
 ```css
 :root {
   --color-ink: #121213;
   --color-ink-box: #1f1f21;
   --color-paper: #faf9f6;
   --color-paper-box: #f0efe9;
-  --color-forest: #2d6b44;
-  --color-moss: #80b579;
+  --color-forest: #2d6b44;   /* v4 override */
+  --color-moss: #80b579;     /* v4 override */
 
   --grad-base: #2d6b44;
   --grad-accent-green: #9dc672;
   --grad-accent-pink: #f5b3be;
   --grad-accent-orange: #f7b380;
+  --grain: 0.35;
 
   --radius-card: 24px;
   --radius-panel: 16px;
@@ -194,6 +338,14 @@ transitions into an instant state change rather than removing feedback.
   --card-padding: 28px;
   --grid-gap: 16px;
   --section-gap: 48px;
-
 }
 ```
+
+| Token | Value | Used for |
+|---|---|---|
+| `--grad-base` | `#2d6b44` | `.grad` background, first stop of every forest layer |
+| `--grad-accent-*` | green / pink / orange | the four accent layers only |
+| `--grain` | `0.35` | `.grad::after` opacity; identical on every surface |
+| `--hairline` | `rgba(18,18,19,0.1)` | the one edge on every white object |
+| `--radius-card` | `24px` | outer page cards and panels in the spec |
+| `--radius-panel` | `16px` | product cards, the gradient card |
